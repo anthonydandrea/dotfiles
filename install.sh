@@ -119,6 +119,24 @@ if [ "$(uname)" = "Darwin" ]; then
     link "$DOTFILES/iterm/tmux-profile.json" "$HOME/Library/Application Support/iTerm2/DynamicProfiles/tmux-profile.json"
     # One-time snapshot of iTerm2 settings; iTerm2 must be quit for the import to stick.
     defaults import com.googlecode.iterm2 "$DOTFILES/iterm/com.googlecode.iterm2.plist"
+
+    # Screenshots and screen recordings (Cmd+Shift+3/4/5, and QuickTime's
+    # "New Screen Recording", which uses the same tool) go to ~/Desktop/Screenshots.
+    SHOTS="$HOME/Desktop/Screenshots"
+    mkdir -p "$SHOTS"
+    defaults write com.apple.screencapture location -string "$SHOTS"
+    # QuickTime has no save-location setting; its save dialog opens in the last
+    # folder used, stored as a bookmark. Seed that bookmark with $SHOTS.
+    if command -v swift >/dev/null; then
+        QT_BM="$(swift -e 'import Foundation
+let u = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
+print(try! u.bookmarkData().base64EncodedString())' "$SHOTS" 2>/dev/null)" \
+          && defaults write com.apple.QuickTimePlayerX NSOSPLastRootDirectory \
+               -data "$(echo "$QT_BM" | base64 -d | xxd -p | tr -d '\n')" \
+          || echo "  Could not set QuickTime save folder"
+    else
+        echo "  Skipping QuickTime save folder: swift not installed (xcode-select --install)"
+    fi
 fi
 
 # ─── Claude Code status line ────────────────────────────────────────────────
